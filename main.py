@@ -28,6 +28,7 @@ yap_taz= Structure("YAP/TAZ","Primary YAP/TAZ antibody",200,"AlexaFluor488",500)
 trop= Structure("Tropomyosin 3.1","Primary Tropomyosin 3.1 antibody",100,"Alexa FluorTM 488",100)
 
 def drop_n_stain (dishes:int) -> str:
+    """Takes in the total number of dishes that the user will need to stain and returns how much Drop-n-Stain they should buy"""
     if dishes<=50:
         return "1 2mL bottle"
     elif dishes>50 and dishes<=100:
@@ -44,6 +45,8 @@ def drop_n_stain (dishes:int) -> str:
         return "Industrial supply of"
 
 def materials_primary_anti (stain_name:str,ratio:int,dishes_per_batch:int,batches:int)->str:
+    """Takes in the name of the primary antibody, the necessary ratio of that antibody to Permablock, the number of dishes needed per batch, and the total number of batches for the experiment.
+    Returns a string for the materials list that indicates what stain is needed and how much."""
     if stain_name=="pass":
         return "\n"
     elif stain_name!="pass":
@@ -54,6 +57,8 @@ def materials_primary_anti (stain_name:str,ratio:int,dishes_per_batch:int,batche
         return "\n"+"         - "+str(amount_primary)+"uL "+stain_name+"\n"
 
 def procedures_primary_anti (stain_name:str,ratio:int)->str:
+    """Takes in the name of the primary antibody and the necessary ratio of that antibody to Permablock.
+    Returns a string of either 0 or 2 steps for the procedures that details how to do the primary staining with the user's stain and expected ratio."""
     if stain_name=="pass":
         return "         2. Make"
     elif stain_name!="pass":
@@ -62,24 +67,30 @@ def procedures_primary_anti (stain_name:str,ratio:int)->str:
          4. In the morning, make""" 
         
 def quant_2_statement (goal:str,molecule:str)->str:
+    """Takes in the goal of the users experiment and the third molecule in their list of Structue dataclasses.
+    Returns a string describing a step of the quantitative data analysis that explains how to use FIJI."""
     if goal== "Find the percentage of a molecule that is in the nucleus":
         return "Use FIJI to find the integrated density of "+molecule+" fluorescence in the nucleus vs. the cytoplasm"
     elif goal== "Find the ratio of G-actin to F-actin in the cell":
         return "Use FIJI to find the integrated density of "+molecule+" fluorescence compared to the integrated density of F-actin fluorescence"
 
 def quant_4_statement (goal:str)->str:
+    """Takes in the goal of the users experiment and returns a string describing a step of the quantitative data analysis that explains what to do with the integrated density values they receive."""
     if goal== "Find the percentage of a molecule that is in the nucleus":
         return "nuclear/cytoplasmic integrated densities"
     elif goal== "Find the ratio of G-actin to F-actin in the cell":
         return "F-actin/G-actin integrated densities"
     
 def add_2 (number:int,goal:str)->str:
+    """Takes in the goal of the user's experiment and a number. Returns 2 plus that number or just that number depending on the goal of the eperiment."""
     if goal== "Find the percentage of a molecule that is in the nucleus":
         return str(number+2)
     elif goal== "Find the ratio of G-actin to F-actin in the cell":
         return str(number)
     
 def materials_2nd_stains (structures:list[Structure],dishes_per_batch:int,groups:int,batches:int)->str:
+    """Takes in the full list of the Structure instances for the molecules that the user needs to stain for, the number of dishes needed per batch, and the total number of batches for the experiment.
+    Returns a string for the materials list that indicates what stain is needed and how much."""
     string=""
     for structure in structures:
         stain_dishes=dishes_per_batch-groups
@@ -93,6 +104,7 @@ def materials_2nd_stains (structures:list[Structure],dishes_per_batch:int,groups
 
 @route
 def index(state: State) -> Page:
+    """Takes in the state dataclass and returns a page with the title of the website and a button to start"""
     return Page(state, [
         "Immunofluorescence Friend" + "\n",
         "Press the button to start!" + "\n",
@@ -101,6 +113,7 @@ def index(state: State) -> Page:
 
 @route
 def start(state:State)-> Page:
+    """Takes in the state dataclass and returns a page with two textboxes and a selectbox for user inputs. Includes a back button and a next button."""
     return Page(state, [
         "Please enter the number of treatment groups that you plan to have (including control):\n",
         TextBox("user_groups",state.treatment_groups),
@@ -108,7 +121,7 @@ def start(state:State)-> Page:
         "Please enter the number of data points that you would like for each treatment group:\n",
         TextBox("user_points",state.data_points),
         "\n",
-        "Please select the goal of your experiment" + "\n",
+        "Please select the goal of your experiment:" + "\n",
         SelectBox("user_goal",
                   ["Find the percentage of a molecule that is in the nucleus","Find the ratio of G-actin to F-actin in the cell"],
                   state.goal),
@@ -120,6 +133,9 @@ def start(state:State)-> Page:
 
 @route
 def next_to_second_inputs(state:State,user_groups:str,user_points:str,user_goal:str)-> Page:
+    """Takes in the state dataclass and the number of treatment groups, the number of data points per group, and the goal that the user input.
+    Adds the user input values to the appropriate state fields.
+    Returns either a page with checkboxes for molecules or sends the user directly to the results page."""
     state.treatment_groups=int(user_groups)
     state.data_points=int(user_points)
     state.goal=user_goal
@@ -142,21 +158,14 @@ def next_to_second_inputs(state:State,user_groups:str,user_points:str,user_goal:
 
 @route
 def next_to_results(state:State,check_yap_taz:bool,check_trop:bool)-> Page:
+    """Takes in the state dataclass and boolean values indicating which molecules, if any, were checked on the previous page.
+    Adds the additional molecules to state and performs calculations with the integer values in state.
+    Returns a page with a string describing the materials and procedures needed for the experiment, incorporating values in state by calling helper functions."""
     #add checked molecules to state.stain_molecules
     if check_yap_taz:
         state.stain_molecules.append(yap_taz)
     if check_trop:
         state.stain_molecules.append(trop)
-    #iterate through the molecules in state.stain_molecules to create variables for all needed sections of the Structures
-    #for molecule in state.stain_molecules:
-        #if molecule==nucleus:
-            #check_nucleus=True
-        #elif molecule==f_actin:
-            #check_f_actin=True
-        #elif molecule==g_actin:
-            #check_g_actin=True
-        #elif molecule==yap_taz:
-            #check_yap_taz=True
     #calculate quantities based on user goals for number of treatment groups and number of data points per group
     groups=state.treatment_groups
     points_per_group=state.data_points
@@ -220,6 +229,7 @@ def next_to_results(state:State,check_yap_taz:bool,check_trop:bool)-> Page:
 
 @route
 def next_to_finish(state:State)-> Page:
+    """Takes in the state dataclass and returns a page with an encouraging note and buttons to either go back to the results or restart the input process"""
     return Page(state, [
         "Good luck on your experiment!\n",
         Button("RESTART","restart"),
@@ -229,10 +239,12 @@ def next_to_finish(state:State)-> Page:
 
 @route
 def home(state:State)-> Page:
+    """Takes in the state dataclass and returns the very first page of the website (index)"""
     return index(state)
 
 @route
 def restart(state:State) -> Page:
+    """Takes in the state dataclass, resets state, and returns the very first page of the website (index)"""
     state.treatment_groups=0
     state.data_points=0
     state.goal=""
@@ -241,10 +253,13 @@ def restart(state:State) -> Page:
     
 @route
 def back_to_first_inputs(state:State)-> Page:
+    """Takes in the state dataclass and returns the second page of the website with the first user inputs"""
     return start(state)
 
 @route
 def back_to_second_inputs(state:State)-> Page:
+    """Takes in the state dataclass and returns a different page of the website depending on the goal in state.
+    One page takes you back to the first page of user inputs, and the other page takes you back to the second page of user inputs."""
     user_groups=state.treatment_groups
     user_points=state.data_points
     user_goal=state.goal
@@ -256,6 +271,7 @@ def back_to_second_inputs(state:State)-> Page:
 
 @route
 def back_to_results(state:State)-> Page:
+    """Takes in the state dataclass, resets the true/false values for the molecules checkboxes, and returns the results page."""
     user_goal=state.goal
     check_nucleus=False
     check_f_actin=False
