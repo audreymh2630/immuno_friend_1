@@ -5,6 +5,7 @@ from dataclasses import dataclass
 hide_debug_information()
 set_website_title("Your Drafter Website")
 set_website_framed(False)
+set_website_style("7")
 
 @dataclass
 class Structure:
@@ -44,6 +45,15 @@ def drop_n_stain (dishes:int) -> str:
     elif dishes>840:
         return "Industrial supply of"
 
+assert_equal(drop_n_stain(0),"1 2mL bottle")
+assert_equal(drop_n_stain(50),"1 2mL bottle")
+assert_equal(drop_n_stain(100),"2 2mL bottles")
+assert_equal(drop_n_stain(280),"1 10mL bottle")
+assert_equal(drop_n_stain(330),"1 10mL bottle and 1 2mL bottle")
+assert_equal(drop_n_stain(560),"2 10mL bottles")
+assert_equal(drop_n_stain(840),"3 10mL bottles")
+assert_equal(drop_n_stain(10000),"Industrial supply of")
+
 def materials_primary_anti (stain_name:str,ratio:int,dishes_per_batch:int,batches:int)->str:
     """Takes in the name of the primary antibody, the necessary ratio of that antibody to Permablock, the number of dishes needed per batch, and the total number of batches for the experiment.
     Returns a string for the materials list that indicates what stain is needed and how much."""
@@ -55,6 +65,10 @@ def materials_primary_anti (stain_name:str,ratio:int,dishes_per_batch:int,batche
         amount_primary= functional_dishes_tot
         amount_pb=functional_dishes_tot*ratio
         return "\n"+"         - "+str(amount_primary)+"uL "+stain_name+"\n"
+    
+assert_equal(materials_primary_anti("pass",0,6,3),"\n")
+assert_equal(materials_primary_anti("Primary YAP/TAZ antibody",200,6,3),"\n         - 24uL Primary YAP/TAZ antibody\n")
+assert_equal(materials_primary_anti("Primary Tropomyosin 3.1 antibody",100,15,5),"\n         - 95uL Primary Tropomyosin 3.1 antibody\n")
 
 def procedures_primary_anti (stain_name:str,ratio:int)->str:
     """Takes in the name of the primary antibody and the necessary ratio of that antibody to Permablock.
@@ -64,7 +78,15 @@ def procedures_primary_anti (stain_name:str,ratio:int)->str:
     elif stain_name!="pass":
         return """         2. Stain the chondrocytes with 200uL of primary antibody solution containing Permblock and a 1:"""+str(ratio)+""" ratio of """+stain_name+""".
          3. Refrigerate the cells at 4 ℃ overnight.
-         4. In the morning, make""" 
+         4. In the morning, make"""
+
+assert_equal(procedures_primary_anti("pass",0),"         2. Make")
+assert_equal(procedures_primary_anti("Primary YAP/TAZ antibody",200),"""         2. Stain the chondrocytes with 200uL of primary antibody solution containing Permblock and a 1:200 ratio of Primary YAP/TAZ antibody.
+         3. Refrigerate the cells at 4 ℃ overnight.
+         4. In the morning, make""")
+assert_equal(procedures_primary_anti("Primary Tropomyosin 3.1 antibody",100),"""         2. Stain the chondrocytes with 200uL of primary antibody solution containing Permblock and a 1:100 ratio of Primary Tropomyosin 3.1 antibody.
+         3. Refrigerate the cells at 4 ℃ overnight.
+         4. In the morning, make""")
         
 def quant_2_statement (goal:str,molecule:str)->str:
     """Takes in the goal of the users experiment and the third molecule in their list of Structue dataclasses.
@@ -73,13 +95,21 @@ def quant_2_statement (goal:str,molecule:str)->str:
         return "Use FIJI to find the integrated density of "+molecule+" fluorescence in the nucleus vs. the cytoplasm"
     elif goal== "Find the ratio of G-actin to F-actin in the cell":
         return "Use FIJI to find the integrated density of "+molecule+" fluorescence compared to the integrated density of F-actin fluorescence"
+    
+assert_equal(quant_2_statement("different goal","different molecule"),None)
+assert_equal(quant_2_statement("Find the percentage of a molecule that is in the nucleus","YAP/TAZ"),"Use FIJI to find the integrated density of YAP/TAZ fluorescence in the nucleus vs. the cytoplasm")
+assert_equal(quant_2_statement("Find the ratio of G-actin to F-actin in the cell","G-actin"),"Use FIJI to find the integrated density of G-actin fluorescence compared to the integrated density of F-actin fluorescence")
 
 def quant_4_statement (goal:str)->str:
     """Takes in the goal of the users experiment and returns a string describing a step of the quantitative data analysis that explains what to do with the integrated density values they receive."""
     if goal== "Find the percentage of a molecule that is in the nucleus":
         return "nuclear/cytoplasmic integrated densities"
     elif goal== "Find the ratio of G-actin to F-actin in the cell":
-        return "F-actin/G-actin integrated densities"
+        return "G-actin/F-actin integrated densities"
+    
+assert_equal(quant_4_statement("different goal"),None)
+assert_equal(quant_4_statement("Find the percentage of a molecule that is in the nucleus"),"nuclear/cytoplasmic integrated densities")
+assert_equal(quant_4_statement("Find the ratio of G-actin to F-actin in the cell"),"G-actin/F-actin integrated densities")
     
 def add_2 (number:int,goal:str)->str:
     """Takes in the goal of the user's experiment and a number. Returns 2 plus that number or just that number depending on the goal of the eperiment."""
@@ -88,13 +118,19 @@ def add_2 (number:int,goal:str)->str:
     elif goal== "Find the ratio of G-actin to F-actin in the cell":
         return str(number)
     
+assert_equal(add_2(4,"different goal"),None)
+assert_equal(add_2(-5,"Find the percentage of a molecule that is in the nucleus"),"-3")
+assert_equal(add_2(0,"Find the percentage of a molecule that is in the nucleus"),"2")
+assert_equal(add_2(4,"Find the ratio of G-actin to F-actin in the cell"),"4")
+
+    
 def materials_2nd_stains (structures:list[Structure],dishes_per_batch:int,groups:int,batches:int)->str:
     """Takes in the full list of the Structure instances for the molecules that the user needs to stain for, the number of dishes needed per batch, and the total number of batches for the experiment.
     Returns a string for the materials list that indicates what stain is needed and how much."""
     string=""
     for structure in structures:
         stain_dishes=dishes_per_batch-groups
-        #This is returning negative numbers - fix
+        #This returns negative numbers if the treatment groups to data points ratio is too high
         functional_dishes_pb=stain_dishes+1+(stain_dishes//4)
         functional_dishes_tot=functional_dishes_pb*batches
         amount_secondary= functional_dishes_tot
@@ -102,12 +138,17 @@ def materials_2nd_stains (structures:list[Structure],dishes_per_batch:int,groups
         string+="         - "+str(amount_secondary)+"uL "+structure.staining_molecule+"\n"
     return string
 
+assert_equal(materials_2nd_stains([Structure("Nucleus","pass",0,"Hoechst",500),
+                                   Structure("F-actin","pass",0,"Rhodamine Phalloidin",50),
+                                   Structure("G-actin","pass",0,"AlexaFluor488",200)],8,4,3),
+             "         - 18uL Hoechst\n         - 18uL Rhodamine Phalloidin\n         - 18uL AlexaFluor488\n")
+
 @route
 def index(state: State) -> Page:
     """Takes in the state dataclass and returns a page with the title of the website and a button to start"""
     return Page(state, [
-        "Immunofluorescence Friend" + "\n",
-        "Press the button to start!" + "\n",
+        large_font("Immunofluorescence Friend\n"),
+        "Press the button to start!\n",
         Button("BEGIN","start")
     ])
 
@@ -139,8 +180,9 @@ def next_to_second_inputs(state:State,user_groups:str,user_points:str,user_goal:
     state.treatment_groups=int(user_groups)
     state.data_points=int(user_points)
     state.goal=user_goal
-    state.stain_molecules.append(nucleus)
-    state.stain_molecules.append(f_actin)
+    if state.stain_molecules==[]:
+        state.stain_molecules.append(nucleus)
+        state.stain_molecules.append(f_actin)
     if state.goal=="Find the percentage of a molecule that is in the nucleus":
         return Page(state, [
             "Please select the molecule that you would like to stain for (please only select one molecule):\n",
@@ -231,7 +273,7 @@ def next_to_results(state:State,check_yap_taz:bool,check_trop:bool)-> Page:
 def next_to_finish(state:State)-> Page:
     """Takes in the state dataclass and returns a page with an encouraging note and buttons to either go back to the results or restart the input process"""
     return Page(state, [
-        "Good luck on your experiment!\n",
+        large_font("Good luck on your experiment!\n"),
         Button("RESTART","restart"),
         "\n",
         Button("BACK","back_to_results"),
@@ -240,6 +282,7 @@ def next_to_finish(state:State)-> Page:
 @route
 def home(state:State)-> Page:
     """Takes in the state dataclass and returns the very first page of the website (index)"""
+    state.stain_molecules=[]
     return index(state)
 
 @route
@@ -263,8 +306,8 @@ def back_to_second_inputs(state:State)-> Page:
     user_groups=state.treatment_groups
     user_points=state.data_points
     user_goal=state.goal
+    state.stain_molecules=[]
     if state.goal=="Find the percentage of a molecule that is in the nucleus":
-        state.stain_molecules=[]
         return next_to_second_inputs(state,user_groups,user_points,user_goal)
     elif state.goal=="Find the ratio of G-actin to F-actin in the cell":
         return start(state)
